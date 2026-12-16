@@ -1,0 +1,5 @@
+mcp==2.3.0
+pydantic
+# Part 1 client only
+openai==3.69.1
+python-dotenv==1.2.4
