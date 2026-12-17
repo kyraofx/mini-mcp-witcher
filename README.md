@@ -1,6 +1,6 @@
 # Witcher Contract Board
 
-An MCP server that gives an AI assistant a monster bestiary and a board of hunting contracts, built to learn the Model Context Protocol by hand.
+An MCP server that gives an AI assistant a monster bestiary and a board of hunting contracts, plus a terminal chat client that connects any OpenRouter model to it, built to learn the Model Context Protocol by hand.
 
 *Part of [Workshop](https://github.com/kyraofx/workshop) — a collection of hands-on technical learning projects.*
 
@@ -12,12 +12,13 @@ An MCP server that gives an AI assistant a monster bestiary and a board of hunti
 
 ## Overview
 
-Witcher Contract Board is a small MCP server themed on the world of *The Witcher 3*. An MCP client such as Claude Code can look up monsters, find which ones share a weakness, accept and complete contracts, and plan a hunt.
+Witcher Contract Board is a small MCP server themed on the world of *The Witcher 3*. Any MCP client (MCP Inspector, Claude Code, or this project's own `client.py`) can look up monsters, find which ones share a weakness, accept and complete contracts, and plan a hunt.
 
-The project was built in two parts:
+The project was built in three parts:
 
-- **Part 1, the client side:** inspected a reference MCP server in MCP Inspector and Claude Code, then wrote a small Python client (`part1/client.py`) that lists and calls tools over stdio.
+- **Part 1, the client side:** inspected a reference MCP server in MCP Inspector and Claude Code, then wrote a small Python client that lists and calls tools over stdio.
 - **Part 2, the server side:** built this server with all three MCP features, each controlled by a different party: tools by the model, resources by the app, prompts by the user.
+- **Part 3, a client for this server:** `client.py` starts `server.py`, hands its tools to an OpenRouter model, and runs a chat loop where the model picks and calls the tools.
 
 Concepts learned from Anthropic Academy's [Introduction to Model Context Protocol](https://academy.claude.com/courses/introduction-to-model-context-protocol). The code, data and theme are original to this project.
 
@@ -38,10 +39,12 @@ Concepts learned from Anthropic Academy's [Introduction to Model Context Protoco
 - Pydantic
 - MCP Inspector
 - Claude Code
+- OpenRouter (free model `z-ai/glm-5.3:free`, via the OpenAI Python SDK)
+- python-dotenv
 
 ## How It Works
 
-1. An MCP client (Claude Code or MCP Inspector) starts `server.py` as a local process and talks to it over stdio with JSON-RPC.
+1. An MCP client (MCP Inspector, Claude Code or `client.py`) starts `server.py` as a local process and talks to it over stdio with JSON-RPC. The server has no network port: only the client that started it holds its input and output, so you run the client, not the server.
 2. On connect, the client discovers the server's tools, resources and prompts.
 3. **Tools:** the model decides when to call them, e.g. `accept_contract("C2")` changes the contract's status in memory.
 4. **Resources:** the app reads them directly, e.g. `contracts://board` returns the current board without a tool call.
@@ -51,7 +54,7 @@ Concepts learned from Anthropic Academy's [Introduction to Model Context Protoco
 ## Project Structure
 
 - `server.py` — The MCP server: data, tools, resources and prompt
-- `part1/client.py` — Part 1: a Python MCP client for a reference server
+- `client.py` — Terminal chat client: starts the server, gives its tools to an OpenRouter model, runs the model's tool calls
 - `requirements.txt` — Project dependencies
 - `.gitignore` — Excluded local and sensitive files
 - `README.md` — Project documentation
@@ -80,6 +83,24 @@ claude mcp add witcher -- "$(pwd)/.venv/bin/python" "$(pwd)/server.py"
 
 Then ask Claude Code things like *"Which monsters are weak to Igni?"* or *"Accept contract C2"*.
 
+**Chat through your own client (OpenRouter):**
+
+Put your key in a `.env` file in this folder (or in the parent folder):
+
+```bash
+OPENROUTER_API_KEY=your-key-here
+```
+
+Then run the client. It starts `server.py` by itself; don't start the server separately.
+
+```bash
+python client.py
+```
+
+Each tool the model calls is printed as `[tool] name(args)`. Type `quit` to exit. To try another model that supports tool calling, set `OPENROUTER_MODEL`, e.g. `OPENROUTER_MODEL=google/gemma-4-31b-it:free python client.py`.
+
+> Tip: if the project lives in an iCloud-synced folder (like Desktop on macOS), name the virtual environment `.venv.nosync` so iCloud doesn't sync or evict its files.
+
 ## Testing & Results
 
 Every tool, resource and prompt was exercised through a Python MCP client over stdio:
@@ -95,6 +116,7 @@ Every tool, resource and prompt was exercised through a Python MCP client over s
 | `accept_contract("C2")` twice | Second call errors: already accepted | ✅ |
 | `contracts://board` after completing C2 | C2 shows `completed` | ✅ |
 | `prepare_hunt("griffin")` | Prompt message naming the monster | ✅ |
+| `client.py`: "list the monsters" | Model calls `list_monsters`; answer names all 6 monsters | ✅ |
 
 **Design note:** the list tools duplicate the `bestiary://monsters` and `contracts://board` resources on purpose. The model can only call tools, and many hosts only pass resources to the model when the user attaches them, so without list tools the model couldn't discover valid names or contract ids on its own.
 
