@@ -67,6 +67,7 @@ AI assistants can look up monsters, find monsters by weakness, accept and comple
 - `server.py` — MCP server with data, tools, resources, and prompt
 - `client.py` — Terminal chat client using an OpenRouter model
 - `requirements.txt` — Project dependencies
+- `.env.example` — Environment configuration template
 - `.gitignore` — Excluded local and sensitive files
 - `README.md` — Project documentation
 
@@ -108,11 +109,17 @@ Open a new Claude Code session and ask, for example, "Which monsters are weak to
 
 ### Chat Client
 
-Create a `.env` file with an OpenRouter API key:
+Copy `.env.example` to `.env` and add your OpenRouter API key:
 
 ```bash
-OPENROUTER_API_KEY=your-key-here
+cp .env.example .env
 ```
+
+```env
+OPENROUTER_API_KEY=your_api_key
+```
+
+The app reads `.env` in this folder first, then a shared `.env` one folder up (`workshop/.env`). Never commit `.env`; `.gitignore` keeps it out of Git.
 
 Run the client. It starts the server automatically.
 
